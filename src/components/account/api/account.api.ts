@@ -1,82 +1,54 @@
-import { apiClient } from '@/services/apiClient';
-import { ApiResponse } from '@/types/auth.types';
-import {
-  UserAccountProfile,
-  UpdateProfilePayload,
-  ChangePasswordPayload,
-  NotificationPreferences,
-  CloseAccountPayload,
-} from '../types/account.types';
+import { apiClient } from "@/services/apiClient";
+import type { ApiResponse } from "@/types/auth.types";
+
+export interface UserProfile {
+  _id: string;
+  name: string;
+  username?: string;
+  email: string;
+  role?: string;
+  profileImage?: string;
+  timezone?: string;
+  isFoundingMember?: boolean;
+  customUserId?: string;
+  subscriptionTier?: string;
+  isClosed?: boolean;
+  scheduledDeletionDate?: string | null;
+}
+
+export interface UpdateProfilePayload {
+  name?: string;
+  username?: string;
+  timezone?: string;
+}
+
+export interface NotificationPreferences {
+  toggles: Record<string, boolean>;
+}
+
+const data = <T,>(r: { data: ApiResponse<T> }) => r.data.data as T;
 
 export const accountApi = {
-  getProfile: async (): Promise<ApiResponse<UserAccountProfile>> => {
-    const res = await apiClient.get<ApiResponse<UserAccountProfile>>('/user/me');
-    return res.data;
+  getMe: () => apiClient.get<ApiResponse<UserProfile>>("/user/me").then(data),
+  updateMe: (p: UpdateProfilePayload) => apiClient.put<ApiResponse<UserProfile>>("/user/me", p).then(data),
+  uploadAvatar: (file: File, hasExisting: boolean) => {
+    const fd = new FormData();
+    fd.append("profileImage", file);
+    return apiClient.request<ApiResponse<UserProfile>>({
+      url: "/user/upload-avatar",
+      method: hasExisting ? "put" : "post",
+      data: fd,
+      // The client defaults to JSON; without this axios would serialise the FormData.
+      headers: { "Content-Type": "multipart/form-data" },
+    });
   },
-
-  updateProfile: async (
-    payload: UpdateProfilePayload
-  ): Promise<ApiResponse<UserAccountProfile>> => {
-    const res = await apiClient.put<ApiResponse<UserAccountProfile>>('/user/me', payload);
-    return res.data;
-  },
-
-  uploadAvatar: async (file: File): Promise<ApiResponse<{ profileImage: string }>> => {
-    const formData = new FormData();
-    formData.append('profileImage', file);
-    const res = await apiClient.post<ApiResponse<{ profileImage: string }>>(
-      '/user/upload-avatar',
-      formData,
-      {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      }
-    );
-    return res.data;
-  },
-
-  changePassword: async (payload: ChangePasswordPayload): Promise<ApiResponse<{ message: string }>> => {
-    const res = await apiClient.post<ApiResponse<{ message: string }>>(
-      '/auth/change-password',
-      payload
-    );
-    return res.data;
-  },
-
-  getNotificationPreferences: async (): Promise<ApiResponse<NotificationPreferences>> => {
-    const res = await apiClient.get<ApiResponse<NotificationPreferences>>(
-      '/user/notification-preferences'
-    );
-    return res.data;
-  },
-
-  updateNotificationPreferences: async (
-    preferences: Partial<NotificationPreferences>
-  ): Promise<ApiResponse<NotificationPreferences>> => {
-    const res = await apiClient.put<ApiResponse<NotificationPreferences>>(
-      '/user/notification-preferences',
-      preferences
-    );
-    return res.data;
-  },
-
-  exportUserData: async (): Promise<ApiResponse<any>> => {
-    const res = await apiClient.get<ApiResponse<any>>('/user/privacy/export-data');
-    return res.data;
-  },
-
-  deleteConversationHistory: async (): Promise<ApiResponse<{ message: string }>> => {
-    const res = await apiClient.delete<ApiResponse<{ message: string }>>(
-      '/user/privacy/conversations'
-    );
-    return res.data;
-  },
-
-  closeAccount: async (payload: CloseAccountPayload): Promise<ApiResponse<{ message: string }>> => {
-    const res = await apiClient.post<ApiResponse<{ message: string }>>(
-      '/user/privacy/close-account',
-      payload
-    );
-    return res.data;
-  },
+  changePassword: (p: { oldPassword: string; newPassword: string }) => apiClient.post("/auth/change-password", p),
+  getNotificationPreferences: () =>
+    apiClient.get<ApiResponse<NotificationPreferences>>("/user/notification-preferences").then(data),
+  updateNotificationPreferences: (p: Partial<NotificationPreferences>) =>
+    apiClient.put<ApiResponse<NotificationPreferences>>("/user/notification-preferences", p).then(data),
+  exportData: () => apiClient.get<ApiResponse<unknown>>("/user/privacy/export-data").then(data),
+  deleteConversations: () => apiClient.delete("/user/privacy/conversations"),
+  closeAccount: () => apiClient.post("/user/privacy/close-account", {}),
+  reopenAccount: () => apiClient.post("/user/privacy/reopen-account"),
 };
-

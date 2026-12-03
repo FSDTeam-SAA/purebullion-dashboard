@@ -1,234 +1,189 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
-import { Camera, ChevronDown } from "lucide-react";
-import {
-  useAccountProfile,
-  useUpdateAccountProfile,
-  useUploadAvatar,
-} from "./hooks/useAccount";
+import { useRef, useState } from "react";
+import Image from "next/image";
+import { Button } from "@/components/pb/button";
+import { Input } from "@/components/pb/input";
+import { Select } from "@base-ui/react/select";
+import { ChevronDown } from "lucide-react";
+import { btn, btnLight } from "./btn";
+import { PanelError, PanelLoading } from "@/components/pb/QueryState";
+import { useCurrentUser, useUpdateProfile, useUploadAvatar } from "./hooks/useAccount";
+import { toast } from "sonner";
+import { ianaToTz, timezones, tzToIana } from "./data";
+
+const tagTone = {
+  green: "border-[#20a978] bg-[rgba(32,169,120,0.1)] text-[#20a978]",
+  gold: "border-[#d7a43a] bg-[rgba(215,164,58,0.1)] text-[#d7a43a]",
+};
+
+const field =
+  "h-12 rounded-lg border-[#a37b3c] bg-transparent px-3 text-[16px] text-pb-muted shadow-none focus-visible:ring-0";
+
+type Values = { fullName: string; displayName: string; email: string; timezone: string };
 
 export default function ProfileCard() {
-  const { data: profile } = useAccountProfile();
-  const updateProfileMutation = useUpdateAccountProfile();
-  const uploadAvatarMutation = useUploadAvatar();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { data: user, isLoading, isError, error, refetch } = useCurrentUser();
+  const updateProfile = useUpdateProfile();
+  const uploadAvatar = useUploadAvatar();
+  const fileRef = useRef<HTMLInputElement>(null);
 
-  const [fullName, setFullName] = useState("");
-  const [displayName, setDisplayName] = useState("");
-  const [email, setEmail] = useState("");
-  const [timezone, setTimezone] = useState("Eastern Time (ET)");
-  const [isSaved, setIsSaved] = useState(false);
-
-  useEffect(() => {
-    if (profile) {
-      if (profile.name) setFullName(profile.name);
-      if (profile.username) setDisplayName(profile.username);
-      if (profile.email) setEmail(profile.email);
-      if (profile.timezone) setTimezone(profile.timezone);
-    }
-  }, [profile]);
-
-  const handleSave = (e: React.FormEvent) => {
-    e.preventDefault();
-    updateProfileMutation.mutate({
-      name: fullName,
-      username: displayName,
-      timezone,
-    });
-    setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 2500);
+  const initial: Values = {
+    fullName: user?.name ?? "",
+    displayName: user?.username ?? "",
+    email: user?.email ?? "",
+    timezone: ianaToTz(user?.timezone),
   };
+  const [values, setValues] = useState<Values>(initial);
+  const [editing, setEditing] = useState(false);
+  // Re-sync the form whenever the server copy of the profile changes.
+  const [syncedUser, setSyncedUser] = useState(user);
+  if (user !== syncedUser) {
+    setSyncedUser(user);
+    setValues(initial);
+  }
+  const set = (k: keyof Values) => (v: string) => setValues((s) => ({ ...s, [k]: v }));
 
-  const handleDiscard = () => {
-    if (profile) {
-      setFullName(profile.name || "");
-      setDisplayName(profile.username || "");
-      setEmail(profile.email || "");
-      setTimezone(profile.timezone || "");
-    }
-  };
+  if (isLoading) {
+    return (
+      <section className="overflow-hidden rounded-lg border border-pb-gold-dark bg-[#171d1f]">
+        <PanelLoading rows={5} />
+      </section>
+    );
+  }
+  if (isError || !user) {
+    return (
+      <section className="overflow-hidden rounded-lg border border-pb-gold-dark bg-[#171d1f]">
+        <PanelError message={error?.message} onRetry={() => refetch()} />
+      </section>
+    );
+  }
 
-  const handleAvatarSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const tags: { label: string; tone: "green" | "gold" }[] = [];
+  if (user.subscriptionTier) tags.push({ label: user.subscriptionTier, tone: "green" });
+  if (user.isFoundingMember) {
+    tags.push({ label: `Founding member${user.customUserId ? ` ${user.customUserId}` : ""}`, tone: "gold" });
+  }
+
+  const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      uploadAvatarMutation.mutate(file);
-    }
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return void toast.error("Please choose an image file");
+    if (file.size > 10 * 1024 * 1024) return void toast.error("Image must be under 10MB");
+    uploadAvatar.mutate({ file, hasExisting: !!user.profileImage });
   };
-
-  const initials = fullName
-    .split(" ")
-    .map((part) => part[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase() || "A";
 
   return (
-    <div className="p-5 sm:p-6 lg:p-7 rounded-xl bg-[#0C0F10] border border-[#1B2227] font-raleway shadow-xs">
-      {/* Hidden Avatar File Input */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={handleAvatarSelect}
-      />
-
-      {/* Top Profile Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#1B2227]">
-        <div className="flex items-center gap-4 min-w-0">
-          {/* Avatar with Change Photo Overlay */}
-          <div className="relative group shrink-0">
-            {profile?.profileImage ? (
-              <img
-                src={profile.profileImage}
-                alt={fullName}
-                className="w-16 h-16 rounded-full object-cover border-2 border-[#E7C042]/50 shadow-md"
-              />
-            ) : (
-              <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-[#1B2227] to-[#2B353E] border-2 border-[#E7C042]/50 flex items-center justify-center text-white text-xl font-bold shadow-md">
-                {initials}
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="absolute inset-0 rounded-full bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity cursor-pointer text-white"
-              title="Change photo"
-            >
-              <Camera className="w-5 h-5 text-[#E7C042]" />
-            </button>
-          </div>
-
-          {/* User Details & Badges */}
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h3 className="text-lg sm:text-xl font-bold text-white tracking-tight truncate">
-                {fullName}
-              </h3>
-            </div>
-            <p className="text-xs text-[#8E9CA8] font-nunito truncate mt-0.5">
-              {email}
-            </p>
-            <div className="flex flex-wrap items-center gap-2 mt-2">
-              <span className="px-2.5 py-0.5 rounded-md bg-[#E7C042]/10 border border-[#E7C042]/30 text-xs font-bold text-[#E7C042]">
-                {profile?.role === "ADMIN" ? "Super Admin" : "Member"}
-              </span>
-              <span className="px-2.5 py-0.5 rounded-md bg-[#182026] border border-[#2B353E] text-xs font-medium text-[#8E9CA8]">
-                {profile?.isFoundingMember ? "Founding member #388" : "Standard member"}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Header Actions */}
-        <div className="flex items-center gap-3 shrink-0">
+    <section className="overflow-hidden rounded-lg border border-pb-gold-dark bg-[#171d1f]">
+      <div className="flex flex-wrap items-center gap-4 border-b-2 border-[#293033] p-4">
+        <div className="relative size-20 shrink-0">
+          <Image
+            src={user.profileImage || "/images/settings/avatar.png"}
+            alt={user.name}
+            width={80}
+            height={80}
+            unoptimized={!!user.profileImage}
+            className="size-20 rounded-full object-cover"
+          />
+          <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onFile} />
           <button
             type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="px-3 py-1.5 rounded-lg bg-[#182026] hover:bg-[#222C35] border border-[#2B353E] text-xs font-semibold text-white transition-colors cursor-pointer"
+            aria-label="Change photo"
+            onClick={() => fileRef.current?.click()}
+            className="absolute left-14 top-14 flex size-7 items-center justify-center rounded-full border border-[#cbd5e1] bg-white shadow-md"
           >
-            Change Photo
+            <Image src="/icons/settings/camera.svg" alt="" width={12} height={12} />
           </button>
-          <span className="px-2.5 py-1 rounded-md bg-[#182026] border border-[#2B353E] text-xs font-medium text-[#718090]">
-            2 Today
-          </span>
         </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <h2 className="text-[24px] font-semibold leading-[1.2] text-pb-text">{user.name}</h2>
+          <p className="text-[12px] leading-[1.2] text-pb-muted">{user.email}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            {tags.map((t) => (
+              <span key={t.label} className={`rounded-[3px] border px-[9px] py-1 text-[12px] font-medium leading-[1.2] ${tagTone[t.tone]}`}>
+                {t.label}
+              </span>
+            ))}
+          </div>
+        </div>
+        <Button variant="light" className={btnLight} disabled={uploadAvatar.isPending} onClick={() => fileRef.current?.click()}>
+          {uploadAvatar.isPending ? "Uploading..." : "Change Photo"}
+        </Button>
+        {!editing && (
+          <Button variant="gold" className={btn} onClick={() => setEditing(true)}>
+            Edit
+          </Button>
+        )}
       </div>
 
-      {/* Form Fields: 2 Columns */}
-      <form onSubmit={handleSave} className="pt-6 space-y-5">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {/* Full Name */}
-          <div>
-            <label className="block text-xs font-bold text-[#8E9CA8] uppercase tracking-wider mb-2">
-              Full Name
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className="w-full bg-[#121719] border border-[#1B2227] hover:border-[#2B353E] focus:border-[#E7C042]/70 focus:outline-none rounded-lg px-3.5 py-2.5 text-sm text-white font-medium transition-all"
-              />
-            </div>
+      <form
+        className="flex flex-col gap-6 p-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!values.fullName.trim()) return void toast.error("Full name is required");
+          if (!editing) return;
+          updateProfile.mutate(
+            {
+              name: values.fullName.trim(),
+              username: values.displayName.trim(),
+              timezone: tzToIana[values.timezone] ?? "America/New_York",
+            },
+            { onSuccess: () => setEditing(false) },
+          );
+        }}
+        onReset={(e) => {
+          e.preventDefault();
+          setValues(initial);
+          setEditing(false);
+        }}
+      >
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <label htmlFor="full-name" className="text-[16px] leading-[1.2] text-pb-muted">Full Name</label>
+            <Input id="full-name" value={values.fullName} readOnly={!editing} onChange={(e) => set("fullName")(e.target.value)} className={`${field} ${editing ? "" : "opacity-70"}`} />
           </div>
-
-          {/* Display Name in Community */}
-          <div>
-            <label className="block text-xs font-bold text-[#8E9CA8] uppercase tracking-wider mb-2">
-              Display Name in Community
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                className="w-full bg-[#121719] border border-[#1B2227] hover:border-[#2B353E] focus:border-[#E7C042]/70 focus:outline-none rounded-lg px-3.5 py-2.5 text-sm text-white font-medium transition-all"
-              />
-            </div>
+          <div className="flex flex-col gap-2">
+            <label htmlFor="display-name" className="text-[16px] leading-[1.2] text-pb-muted">Display Name in Community</label>
+            <Input id="display-name" value={values.displayName} readOnly={!editing} onChange={(e) => set("displayName")(e.target.value)} className={`${field} ${editing ? "" : "opacity-70"}`} />
           </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {/* Email */}
-          <div>
-            <label className="block text-xs font-bold text-[#8E9CA8] uppercase tracking-wider mb-2">
-              Email
-            </label>
-            <div className="relative">
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-[#121719] border border-[#1B2227] hover:border-[#2B353E] focus:border-[#E7C042]/70 focus:outline-none rounded-lg px-3.5 py-2.5 text-sm text-white font-medium transition-all"
-              />
-            </div>
-            <p className="text-xs text-[#5B6675] font-nunito mt-1.5">
-              Changing this requires re-verification.
-            </p>
+          <div className="flex flex-col gap-2">
+            <label htmlFor="email" className="text-[16px] leading-[1.2] text-pb-muted">Email</label>
+            <Input id="email" type="email" value={values.email} readOnly className={`${field} opacity-70`} />
+            <p className="text-[16px] leading-[1.2] text-pb-muted">Contact support to change your email address.</p>
           </div>
-
-          {/* Time Zone */}
-          <div>
-            <label className="block text-xs font-bold text-[#8E9CA8] uppercase tracking-wider mb-2">
-              Time zone
-            </label>
-            <div className="relative">
-              <select
-                value={timezone}
-                onChange={(e) => setTimezone(e.target.value)}
-                className="w-full bg-[#121719] border border-[#1B2227] hover:border-[#2B353E] focus:border-[#E7C042]/70 focus:outline-none rounded-lg px-3.5 py-2.5 text-sm text-white font-medium transition-all appearance-none cursor-pointer"
-              >
-                <option value="Eastern Time (ET)">Eastern Time (ET)</option>
-                <option value="Central Time (CT)">Central Time (CT)</option>
-                <option value="Mountain Time (MT)">Mountain Time (MT)</option>
-                <option value="Pacific Time (PT)">Pacific Time (PT)</option>
-                <option value="UTC">Coordinated Universal Time (UTC)</option>
-              </select>
-              <ChevronDown className="w-4 h-4 text-[#718090] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+          <div className="flex flex-col gap-2">
+            <label htmlFor="timezone" className="text-[16px] leading-[1.2] text-pb-muted">Time zone</label>
+            <Select.Root items={timezones} disabled={!editing} value={values.timezone} onValueChange={(v) => v && set("timezone")(v)}>
+              <Select.Trigger id="timezone" className={`${field} flex w-full items-center justify-between border text-left data-[disabled]:opacity-70`}>
+                <Select.Value />
+                <ChevronDown className="size-4 opacity-60" />
+              </Select.Trigger>
+              <Select.Portal>
+                <Select.Positioner sideOffset={4} alignItemWithTrigger={false} className="z-50">
+                  <Select.Popup className="w-[var(--anchor-width)] rounded-md border border-[#293033] bg-[#121719] p-1 font-raleway text-[14px] text-[#e8e8e8] shadow-md">
+                    {timezones.map((z) => (
+                      <Select.Item key={z.value} value={z.value} className="cursor-pointer rounded px-2 py-1.5 outline-none data-[highlighted]:bg-white/10 data-[highlighted]:text-white">
+                        <Select.ItemText>{z.label}</Select.ItemText>
+                      </Select.Item>
+                    ))}
+                  </Select.Popup>
+                </Select.Positioner>
+              </Select.Portal>
+            </Select.Root>
           </div>
         </div>
-
-        {/* Action Buttons */}
-        <div className="flex items-center justify-start gap-3 pt-4">
-          <button
-            type="submit"
-            className="px-5 py-2.5 rounded-lg gold-gradient-btn text-black text-xs font-bold shadow-md hover:brightness-105 active:scale-98 transition-all cursor-pointer"
-          >
-            {isSaved ? "Saved Successfully!" : "Save Changes"}
-          </button>
-          <button
-            type="button"
-            onClick={handleDiscard}
-            className="px-4 py-2.5 rounded-lg bg-[#182026] hover:bg-[#222C35] border border-[#2B353E] text-xs font-semibold text-[#8E9CA8] hover:text-white transition-colors cursor-pointer"
-          >
-            Discard
-          </button>
-        </div>
+        {editing && (
+          <div className="flex items-start gap-4">
+            <Button type="submit" variant="gold" className={btn} disabled={updateProfile.isPending}>
+              {updateProfile.isPending ? "Saving..." : "Save Changes"}
+            </Button>
+            <Button type="reset" variant="light" className={`${btn} border border-white bg-[#697370] text-[#0f172a] hover:bg-[#7a8481]`}>
+              Discard
+            </Button>
+          </div>
+        )}
       </form>
-    </div>
+    </section>
   );
 }

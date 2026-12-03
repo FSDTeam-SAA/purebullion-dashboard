@@ -1,7 +1,6 @@
 import React, { ReactNode } from "react";
 import { DashboardSidebar } from "@/components/shared/Sidebar";
 import DashboardHeader from "@/components/shared/DashboardHeader";
-import NotificationDrawer from "@/components/shared/NotificationDrawer";
 import RouteAccessGuard from "@/components/shared/RouteAccessGuard";
 
 export default function DashboardLayout({
@@ -28,9 +27,6 @@ export default function DashboardLayout({
           </RouteAccessGuard>
         </main>
       </div>
-
-      {/* Slide-over Notification Drawer */}
-      <NotificationDrawer />
     </div>
   );
 }

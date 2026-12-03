@@ -1,5 +1,6 @@
 "use client";
 
+import { ConfirmDialogHost } from "@/components/shared/ConfirmDialog";
 import React, { useState, ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "sonner";
@@ -28,6 +29,7 @@ export const MainProviders = ({ children }: MainProvidersProps) => {
       <Provider>
         {children}
         <Toaster position="top-right" richColors />
+        <ConfirmDialogHost />
       </Provider>
     </QueryClientProvider>
   );

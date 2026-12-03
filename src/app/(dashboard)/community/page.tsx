@@ -1,7 +1,11 @@
-import CommunityPageClient from "@/components/community/CommunityPageClient";
+import { CommunityView } from "@/components/community/CommunityView";
 
 export const metadata = { title: "Community · Pure Bullion" };
 
-export default function CommunityPage() {
-  return <CommunityPageClient />;
+export default function Page() {
+  return (
+    <div className="pb-theme">
+      <CommunityView />
+    </div>
+  );
 }

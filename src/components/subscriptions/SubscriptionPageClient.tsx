@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/components/shared/ConfirmDialog";
 import { useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, CircleDollarSign, Eye, Plus, Search, Trash2, Users, X } from "lucide-react";
@@ -138,7 +139,7 @@ export default function SubscriptionPageClient() {
             <div className="mt-6 flex justify-center gap-2">
               <button onClick={() => setEditingPlan(plan)} className="rounded bg-[#1E3B72] px-2 py-1 text-[9px] text-[#6F9DFF]">✎ Edit</button>
               <button
-                onClick={() => { if (window.confirm(`Delete the ${plan.name} plan?`)) deletePlanMutation.mutate(plan.id); }}
+                onClick={async () => { if (await confirmDialog({ title: "Delete plan?", description: `The ${plan.name} plan will be deleted.` })) deletePlanMutation.mutate(plan.id); }}
                 className="rounded bg-[#552024] px-2 py-1 text-[9px] text-[#FF5E66]"
               >
                 ♙ Delete
@@ -184,7 +185,7 @@ export default function SubscriptionPageClient() {
                     <div className="flex items-center justify-center gap-2">
                       <Link href={`/subscriptions/${s.id}`} aria-label="View subscriber" className="rounded-md p-1.5 text-[#8E9CA8] transition-colors hover:bg-[#182026] hover:text-[#E7C042]"><Eye className="h-4 w-4" /></Link>
                       <button
-                        onClick={() => { if (window.confirm(`Delete the subscription for ${s.name}?`)) deleteMutation.mutate(s.id); }}
+                        onClick={async () => { if (await confirmDialog({ title: "Delete subscription?", description: `The subscription for ${s.name} will be deleted.` })) deleteMutation.mutate(s.id); }}
                         aria-label="Delete subscriber"
                         className="rounded-md p-1.5 text-[#8E9CA8] transition-colors hover:bg-[#2E1417] hover:text-[#EF4444]"
                       >

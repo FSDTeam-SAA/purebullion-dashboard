@@ -7,14 +7,15 @@ import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/services/apiClient";
 import { useUIStore } from "@/store/ui.store";
 import { useSession } from "next-auth/react";
+import { useUserNotifications } from "@/components/alerts/hooks/useAlerts";
 
 export default function DashboardHeader() {
   const pathname = usePathname();
-  const {
-    toggleMobileSidebar,
-    toggleNotificationDrawer,
-    unreadNotificationsCount,
-  } = useUIStore();
+  const { toggleMobileSidebar } = useUIStore();
+  const { data: notifications } = useUserNotifications();
+  const unreadNotificationsCount = Array.isArray(notifications)
+    ? notifications.filter((n: { isRead?: boolean }) => !n.isRead).length
+    : 0;
   const { data: session } = useSession();
 
   // Real market state from the backend; the pill is hidden if it cannot be loaded.
@@ -132,18 +133,17 @@ export default function DashboardHeader() {
         )}
 
         {/* Notification Bell with Badge */}
-        <button
-          type="button"
-          onClick={toggleNotificationDrawer}
+        <Link
+          href="/alerts"
           className="relative p-2 rounded-lg bg-[#0C0F10] border border-[#222C35] hover:border-[#354350] hover:text-white transition-colors cursor-pointer text-[#8E9CA8]"
           title="Notifications"
-          aria-label="Toggle notifications drawer"
+          aria-label="Go to alerts"
         >
           <Bell className="w-4 h-4" />
           {unreadNotificationsCount > 0 && (<span className="absolute -top-1 -right-1 w-4 h-4 bg-[#CC2B2B] text-white text-[9px] font-bold rounded-full flex items-center justify-center leading-none ring-2 ring-[#080B0C]">
             {unreadNotificationsCount}
           </span>)}
-        </button>
+        </Link>
 
         {/* User Profile Pill */}
         <Link
