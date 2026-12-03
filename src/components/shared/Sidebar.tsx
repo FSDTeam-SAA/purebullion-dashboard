@@ -12,7 +12,9 @@ import {
   Layers,
   Activity,
   MessageCircle,
+  Megaphone,
   FileText,
+  Sparkles,
   HelpCircle,
   Bell,
   Settings,
@@ -51,19 +53,21 @@ export const sidebarSections: SidebarSection[] = [
       { name: "Market & Data", href: "/market-data", icon: Layers },
       { name: "Signals", href: "/signals", icon: Activity },
       { name: "Community", href: "/community", icon: MessageCircle },
+      { name: "Announcements", href: "/announcements", icon: Megaphone },
     ],
   },
   {
     title: "PLATFORM",
     items: [
-      { name: "News & Research", href: "/ai-intelligence", icon: FileText },
+      { name: "News & Research", href: "/news-research", icon: FileText },
+      { name: "AI Assistant", href: "/ai-assistant", icon: Sparkles },
       { name: "Help and Support", href: "/support", icon: HelpCircle },
     ],
   },
   {
     title: "ACTIVITY",
     items: [
-      { name: "Alerts", href: "/alerts", icon: Bell, badge: "01" },
+      { name: "Alerts", href: "/alerts", icon: Bell },
     ],
   },
   {
@@ -144,7 +148,7 @@ export function DashboardSidebar() {
                   pathname === item.href ||
                   (item.href !== "/dashboard" &&
                     item.href !== "#" &&
-                    pathname.startsWith(item.href));
+                    pathname.startsWith(`${item.href}/`));
 
                 const Icon = item.icon;
 

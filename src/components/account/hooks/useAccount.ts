@@ -1,128 +1,101 @@
-'use client';
+"use client";
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
-import { accountApi } from '../api/account.api';
-import {
-  UpdateProfilePayload,
-  ChangePasswordPayload,
-  NotificationPreferences,
-  CloseAccountPayload,
-} from '../types/account.types';
-import { getErrorMessage } from '@/services/apiClient';
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { getErrorMessage } from "@/services/apiClient";
+import { accountApi, type NotificationPreferences, type UpdateProfilePayload } from "../api/account.api";
 
-export function useAccountProfile() {
-  return useQuery({
-    queryKey: ['account', 'profile'],
-    queryFn: () => accountApi.getProfile(),
-    select: (res) => res.data,
-  });
+const keys = {
+  me: ["account", "profile"] as const,
+  notifications: ["account", "notification-preferences"] as const,
+};
+const onError = (e: unknown) => {
+  toast.error(getErrorMessage(e));
+};
+
+export function useCurrentUser() {
+  return useQuery({ queryKey: keys.me, queryFn: accountApi.getMe, staleTime: 60_000 });
 }
 
-export function useUpdateAccountProfile() {
-  const queryClient = useQueryClient();
+export function useUpdateProfile() {
+  const qc = useQueryClient();
   return useMutation({
-    mutationFn: (payload: UpdateProfilePayload) => accountApi.updateProfile(payload),
+    mutationFn: (p: UpdateProfilePayload) => accountApi.updateMe(p),
     onSuccess: () => {
-      toast.success('Profile updated successfully');
-      queryClient.invalidateQueries({ queryKey: ['account', 'profile'] });
+      toast.success("Profile updated");
+      qc.invalidateQueries({ queryKey: keys.me });
     },
-    onError: (err) => {
-      toast.error(getErrorMessage(err) || 'Failed to update profile');
-    },
+    onError,
   });
 }
 
 export function useUploadAvatar() {
-  const queryClient = useQueryClient();
+  const qc = useQueryClient();
   return useMutation({
-    mutationFn: (file: File) => accountApi.uploadAvatar(file),
+    mutationFn: ({ file, hasExisting }: { file: File; hasExisting: boolean }) =>
+      accountApi.uploadAvatar(file, hasExisting),
     onSuccess: () => {
-      toast.success('Avatar updated successfully');
-      queryClient.invalidateQueries({ queryKey: ['account', 'profile'] });
+      toast.success("Photo updated");
+      qc.invalidateQueries({ queryKey: keys.me });
     },
-    onError: (err) => {
-      toast.error(getErrorMessage(err) || 'Failed to upload avatar');
-    },
-  });
-}
-
-export function useChangeAccountPassword() {
-  return useMutation({
-    mutationFn: (payload: ChangePasswordPayload) => accountApi.changePassword(payload),
-    onSuccess: () => {
-      toast.success('Password changed successfully');
-    },
-    onError: (err) => {
-      toast.error(getErrorMessage(err) || 'Failed to change password');
-    },
+    onError,
   });
 }
 
 export function useNotificationPreferences() {
-  return useQuery({
-    queryKey: ['account', 'notification-preferences'],
-    queryFn: () => accountApi.getNotificationPreferences(),
-    select: (res) => res.data,
-  });
+  return useQuery({ queryKey: keys.notifications, queryFn: accountApi.getNotificationPreferences });
 }
 
 export function useUpdateNotificationPreferences() {
-  const queryClient = useQueryClient();
+  const qc = useQueryClient();
   return useMutation({
-    mutationFn: (preferences: Partial<NotificationPreferences>) =>
-      accountApi.updateNotificationPreferences(preferences),
-    onSuccess: () => {
-      toast.success('Notification preferences updated');
-      queryClient.invalidateQueries({ queryKey: ['account', 'notification-preferences'] });
-    },
-    onError: (err) => {
-      toast.error(getErrorMessage(err) || 'Failed to update preferences');
+    mutationFn: (p: Partial<NotificationPreferences>) => accountApi.updateNotificationPreferences(p),
+    onSuccess: (d) => qc.setQueryData(keys.notifications, d),
+    onError: (e) => {
+      onError(e);
+      qc.invalidateQueries({ queryKey: keys.notifications });
     },
   });
 }
 
-export function useExportUserData() {
+export function useChangePassword() {
   return useMutation({
-    mutationFn: () => accountApi.exportUserData(),
-    onSuccess: (res) => {
-      const dataStr =
-        'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(res.data, null, 2));
-      const downloadAnchor = document.createElement('a');
-      downloadAnchor.setAttribute('href', dataStr);
-      downloadAnchor.setAttribute('download', `user-data-export-${Date.now()}.json`);
-      document.body.appendChild(downloadAnchor);
-      downloadAnchor.click();
-      downloadAnchor.remove();
-      toast.success('Data exported successfully');
+    mutationFn: accountApi.changePassword,
+    onSuccess: () => {
+      toast.success("Password changed successfully");
     },
-    onError: (err) => {
-      toast.error(getErrorMessage(err) || 'Failed to export data');
-    },
+    onError,
   });
 }
 
-export function useDeleteConversationHistory() {
+export function useDeleteConversations() {
   return useMutation({
-    mutationFn: () => accountApi.deleteConversationHistory(),
+    mutationFn: accountApi.deleteConversations,
     onSuccess: () => {
-      toast.success('Conversation history deleted');
+      toast.success("Conversation history deleted");
     },
-    onError: (err) => {
-      toast.error(getErrorMessage(err) || 'Failed to delete history');
-    },
+    onError,
   });
 }
 
 export function useCloseAccount() {
   return useMutation({
-    mutationFn: (payload: CloseAccountPayload) => accountApi.closeAccount(payload),
+    mutationFn: accountApi.closeAccount,
     onSuccess: () => {
-      toast.success('Account closure request submitted');
+      toast.success("Account scheduled for closure in 90 days");
     },
-    onError: (err) => {
-      toast.error(getErrorMessage(err) || 'Failed to close account');
-    },
+    onError,
   });
 }
 
+export function useReopenAccount() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: accountApi.reopenAccount,
+    onSuccess: () => {
+      toast.success("Account reactivated");
+      qc.invalidateQueries({ queryKey: keys.me });
+    },
+    onError,
+  });
+}

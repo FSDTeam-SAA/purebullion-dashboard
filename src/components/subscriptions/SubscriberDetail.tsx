@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmDialog } from "@/components/shared/ConfirmDialog";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, BadgeCheck, Trash2, UserRound, XCircle, CheckCircle2 } from "lucide-react";
@@ -65,8 +66,8 @@ export default function SubscriberDetail({ id }: { id: string }) {
           </button>
           <button
             disabled={deleteMutation.isPending}
-            onClick={() => {
-              if (window.confirm(`Delete the subscription for ${name}?`)) {
+            onClick={async () => {
+              if (await confirmDialog({ title: "Delete subscription?", description: `The subscription for ${name} will be deleted.` })) {
                 deleteMutation.mutate(id, { onSuccess: () => router.push("/subscriptions") });
               }
             }}
