@@ -20,17 +20,6 @@ export default function ResetPasswordPage() {
     return emailParam || '';
   });
 
-  const [resetToken] = useState<string>(() => {
-    if (typeof window !== 'undefined') {
-      return (
-        sessionStorage.getItem('fg_reset_token') ||
-        searchParams.get('token') ||
-        ''
-      );
-    }
-    return searchParams.get('token') || '';
-  });
-
   const [password, setPassword] = useState<string>('');
   const [confirmPassword, setConfirmPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
@@ -39,17 +28,18 @@ export default function ResetPasswordPage() {
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
   useEffect(() => {
-    if (!resetToken) {
-      toast.warning('No active reset token found. Please verify your OTP code first.');
+    if (!email) {
+      toast.warning('Please request a verification code first.');
+      router.replace('/forgot-password');
     }
-  }, [resetToken]);
+  }, [email, router]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError('');
 
-    if (!resetToken) {
-      const msg = 'Reset token is missing or expired. Please verify OTP again.';
+    if (!email) {
+      const msg = 'Verification session is missing or expired. Please start again.';
       setError(msg);
       toast.error(msg);
       router.push('/forgot-password');
@@ -72,11 +62,9 @@ export default function ResetPasswordPage() {
       const res = await authService.resetPassword({
         email,
         newPassword: password,
-        resetToken,
       });
 
       if (typeof window !== 'undefined') {
-        sessionStorage.removeItem('fg_reset_token');
         sessionStorage.removeItem('fg_reset_email');
       }
 
