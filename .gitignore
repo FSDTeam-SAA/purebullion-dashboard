@@ -30,7 +30,6 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
 
 # vercel
 .vercel
@@ -39,6 +38,13 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# env files (secrets) - restored after malware removed the rule
+# env files (secrets) - never commit real values
+.env
+.env.*
 !.env.example
-config.bat
+
+# keys & certificates
+*.pem
+*.key
+*.p12
+*.pfx

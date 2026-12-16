@@ -31,27 +31,27 @@ export const authService = {
     payload: ForgotPasswordRequest
   ): Promise<ApiResponse<{ message: string }>> {
     const response = await apiClient.post<ApiResponse<{ message: string }>>(
-      '/auth/forgot-password',
+      '/auth/forget-password',
       payload
     );
     return response.data;
   },
 
   /**
-   * Verify email OTP code and retrieve reset token
+   * Verify the OTP sent by forget-password (backend then allows reset-password for this email)
    */
   async verifyEmailOtp(
     payload: VerifyOtpRequest
   ): Promise<ApiResponse<VerifyOtpResponseData>> {
     const response = await apiClient.post<ApiResponse<VerifyOtpResponseData>>(
-      '/auth/verify-email-otp',
+      '/auth/verify-code',
       payload
     );
     return response.data;
   },
 
   /**
-   * Reset password using reset token and new password
+   * Set a new password (only works right after the OTP for this email was verified)
    */
   async resetPassword(
     payload: ResetPasswordRequest

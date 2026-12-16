@@ -11,7 +11,11 @@ export default function VerifyOtpPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const emailParam = searchParams.get('email');
-  const displayEmail = emailParam || 'you@gmail.com';
+  const displayEmail = emailParam || '';
+
+  useEffect(() => {
+    if (!emailParam) router.replace('/forgot-password');
+  }, [emailParam, router]);
 
   const [otp, setOtp] = useState<string[]>(['', '', '', '', '', '']);
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -85,7 +89,7 @@ export default function VerifyOtpPage() {
   };
 
   const handleResend = async () => {
-    if (resendCooldown > 0 || isResending) return;
+    if (!displayEmail || resendCooldown > 0 || isResending) return;
     setIsResending(true);
 
     try {
@@ -115,18 +119,12 @@ export default function VerifyOtpPage() {
     setIsLoading(true);
 
     try {
-      const res = await authService.verifyEmailOtp({
+      await authService.verifyEmailOtp({
         email: displayEmail,
         otp: code,
       });
 
-      const resetToken = res.data?.resetToken;
-      if (!resetToken) {
-        throw new Error('Verification failed: No reset token received.');
-      }
-
       if (typeof window !== 'undefined') {
-        sessionStorage.setItem('fg_reset_token', resetToken);
         sessionStorage.setItem('fg_reset_email', displayEmail);
       }
 

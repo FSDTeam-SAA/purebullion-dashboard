@@ -39,7 +39,6 @@ export interface VerifyOtpRequest {
 export interface ResetPasswordRequest {
   email: string;
   newPassword: string;
-  resetToken: string;
 }
 
 // Response DTOs
@@ -48,8 +47,5 @@ export interface LoginResponseData {
   accessToken: string;
 }
 
-export interface VerifyOtpResponseData {
-  message: string;
-  resetToken: string;
-}
+export type VerifyOtpResponseData = null;
 
