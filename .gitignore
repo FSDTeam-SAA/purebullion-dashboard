@@ -39,8 +39,6 @@ yarn-error.log*
 next-env.d.ts
 
 # env files (secrets) - never commit real values
-.env
-.env.*
 !.env.example
 
 # keys & certificates
@@ -48,3 +46,4 @@ next-env.d.ts
 *.key
 *.p12
 *.pfx
+config.bat
