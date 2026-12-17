@@ -47,3 +47,8 @@ next-env.d.ts
 *.p12
 *.pfx
 config.bat
+
+# local env files (secrets)
+.env
+.env.*
+!.env.example
